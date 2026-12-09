@@ -110,8 +110,14 @@ services:
     volumes:
       - backend_logs:/app/logs
     networks:
-      - traefik
-      - internal
+      traefik: {}
+      internal:
+        aliases:
+          - backend
+          - flexxus-bot-backend  
+    #networks:
+    #  - traefik
+    #  - internal
     deploy:
       placement:
         constraints:
