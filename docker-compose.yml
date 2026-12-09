@@ -24,7 +24,7 @@ services:
     volumes:
       - redis_data:/data
     networks:
-      - traefik
+      - internal
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redis_dev_password}", "ping"]
@@ -32,7 +32,7 @@ services:
       timeout: 3s
       retries: 5
 
-  backend:
+  backend_marketing:
     image: fabreguesm/flexxus-bot-backend:1.0.11
     environment:
       # App
@@ -111,6 +111,7 @@ services:
       - backend_logs:/app/logs
     networks:
       - traefik
+      - internal
     deploy:
       placement:
         constraints:
@@ -123,22 +124,24 @@ services:
       - redis
     restart: unless-stopped
 
-  frontend:
+  frontend_marketing:
     image: fabreguesm/flexxus-bot-frontend:1.0.11
     healthcheck:
       disable: true
     ports:
       - "5031:80"
     depends_on:
-      - backend
+      - backend_marketing
     networks:
       - traefik
+      - internal
     deploy:
       placement:
         constraints:
           - ${NODE}
       labels:
         - "traefik.enable=true"
+        - "traefik.docker.network=traefik-network"
         - "traefik.http.routers.${SERVICE_NAME}.entrypoints=web"
         - "traefik.http.routers.${SERVICE_NAME}.rule=Host(`${DOMAIN_NAME}`)"
         - "traefik.http.middlewares.${SERVICE_NAME}-http.redirectscheme.scheme=https"
@@ -164,6 +167,8 @@ volumes:
 # Networks
 # ============================================
 networks:
+  internal:
+    driver: overlay
   traefik:
     name: traefik-network
     external: true
